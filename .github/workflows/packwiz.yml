@@ -1,0 +1,41 @@
+name: Publier Kumbblemon
+
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/packwiz.yml]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kumbblemon-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - name: Recuperer la derniere version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo "$GITHUB_REPOSITORY" --pattern kumbblemon-packwiz.zip --output pack.zip
+          unzip -q pack.zip -d public
+          test -f public/pack.toml
+          test -f public/index.toml
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: public
+      - uses: actions/deploy-pages@v4
+        id: pages
